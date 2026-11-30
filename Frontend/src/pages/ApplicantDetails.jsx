@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import {
   getApplicantById,
   updateApplicantStatus,
+  getApplicantResume,
 } from "../api/client";
 
 const APPLICANT_STATUSES = [
@@ -24,6 +25,9 @@ function ApplicantDetails({ applicantId, onBack }) {
   const [savingStatus, setSavingStatus] = useState(false);
   const [statusMessage, setStatusMessage] = useState("");
   const [statusError, setStatusError] = useState("");
+
+  const [resumeLoading, setResumeLoading] = useState(false);
+  const [resumeError, setResumeError] = useState("");
 
   useEffect(() => {
     async function fetchApplicant() {
@@ -71,6 +75,43 @@ function ApplicantDetails({ applicantId, onBack }) {
     }
   }
 
+  async function handleResumeAction(action) {
+    try {
+      setResumeLoading(true);
+      setResumeError("");
+
+      const data = await getApplicantResume(applicantId);
+
+      if (!data.signed_url) {
+        throw new Error("Resume URL was not generated.");
+      }
+
+      if (action === "view") {
+        window.open(
+          data.signed_url,
+          "_blank",
+          "noopener,noreferrer"
+        );
+      } else {
+        const downloadUrl = new URL(data.signed_url);
+        downloadUrl.searchParams.set(
+          "download",
+          applicant.resume_path?.split("/").pop() || "resume.pdf"
+        );
+
+        window.open(
+          downloadUrl.toString(),
+          "_blank",
+          "noopener,noreferrer"
+        );
+      }
+    } catch (err) {
+      setResumeError(err.message || "Unable to access resume.");
+    } finally {
+      setResumeLoading(false);
+    }
+  }
+
   if (loading) {
     return (
       <div className="applicant-details-page">
@@ -82,7 +123,10 @@ function ApplicantDetails({ applicantId, onBack }) {
   if (error || !applicant) {
     return (
       <div className="applicant-details-page">
-        <button onClick={onBack}>← Back to Applicants</button>
+        <button type="button" onClick={onBack}>
+          ← Back to Applicants
+        </button>
+
         <p className="applicants-error">
           {error || "Applicant not found."}
         </p>
@@ -247,23 +291,28 @@ function ApplicantDetails({ applicantId, onBack }) {
             </span>
 
             <div className="resume-buttons">
-              <a
-                href={`http://localhost:8000/${applicant.resume_path}`}
-                target="_blank"
-                rel="noopener noreferrer"
+              <button
+                type="button"
                 className="resume-button"
+                onClick={() => handleResumeAction("view")}
+                disabled={resumeLoading}
               >
-                View Resume
-              </a>
+                {resumeLoading ? "Please wait..." : "View Resume"}
+              </button>
 
-              <a
-                href={`http://localhost:8000/${applicant.resume_path}`}
-                download
+              <button
+                type="button"
                 className="resume-button"
+                onClick={() => handleResumeAction("download")}
+                disabled={resumeLoading}
               >
-                Download Resume
-              </a>
+                {resumeLoading ? "Please wait..." : "Download Resume"}
+              </button>
             </div>
+
+            {resumeError && (
+              <p className="status-error">{resumeError}</p>
+            )}
           </div>
         ) : (
           <p>No resume uploaded.</p>

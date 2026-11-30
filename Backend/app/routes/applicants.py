@@ -1,10 +1,15 @@
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import select
-from sqlalchemy.orm import Session
-
+from sqlalchemy.orm import Session, joinedload
+from urllib.parse import unquote, urlparse
+import os
+import httpx
+import logging
+from urllib.parse import quote
+from fastapi import HTTPException
 from app.core.dependencies import get_current_user
 from app.database import get_db
-from app.models import Job, User, UserCompany
+from app.models import Applicant, Job, User, UserCompany
 from app.schemas.applicant import (
     ApplicantDetailResponse,
     ApplicantResponse,
@@ -15,6 +20,168 @@ from app.services import applicant_service
 
 
 router = APIRouter(prefix="/applicants", tags=["Applicants"])
+
+
+
+logger = logging.getLogger(__name__)
+
+
+def normalize_object_path(raw: str, bucket: str) -> str:
+    """Turn whatever is stored in the DB into a clean object path."""
+    path = (raw or "").strip()
+
+    # If a full Supabase URL was stored, keep only the part after the bucket
+    if path.startswith("http"):
+        path = unquote(urlparse(path).path)
+        for marker in (
+            f"/object/sign/{bucket}/",
+            f"/object/public/{bucket}/",
+            f"/object/authenticated/{bucket}/",
+        ):
+            if marker in path:
+                path = path.split(marker, 1)[1]
+                break
+
+    path = path.lstrip("/")
+
+    # If the bucket name was saved at the start of the path, remove it
+    if path.startswith(f"{bucket}/"):
+        path = path[len(bucket) + 1:]
+
+    return path
+
+
+def create_resume_signed_url(resume_path: str) -> str:
+    supabase_url = os.getenv("SUPABASE_URL")
+    service_role_key = os.getenv("SUPABASE_SERVICE_ROLE_KEY")
+    resume_bucket = os.getenv("RESUME_BUCKET", "talentdesk-resumes")
+
+    if not supabase_url or not service_role_key:
+        logger.error(
+            "Supabase configuration missing. URL configured: %s, "
+            "Service role key configured: %s",
+            bool(supabase_url),
+            bool(service_role_key),
+        )
+        raise HTTPException(
+            status_code=500,
+            detail="Supabase Storage configuration is missing.",
+        )
+
+    base_url = supabase_url.strip().rstrip("/")
+    object_path = normalize_object_path(resume_path, resume_bucket)
+
+    if not object_path:
+        raise HTTPException(status_code=404, detail="Resume path is empty.")
+
+    url = (
+        f"{base_url}/storage/v1/object/sign/"
+        f"{quote(resume_bucket, safe='')}/"
+        f"{quote(object_path, safe='/')}"
+    )
+
+    headers = {
+        "Authorization": f"Bearer {service_role_key}",
+        "apikey": service_role_key,
+        "Content-Type": "application/json",
+    }
+
+    logger.info(
+        "Generating resume URL. Bucket: %s, Object path: %s",
+        resume_bucket,
+        object_path,
+    )
+
+    try:
+        with httpx.Client(timeout=20.0) as client:
+            response = client.post(url, headers=headers, json={"expiresIn": 300})
+
+        if response.status_code >= 400:
+            logger.error(
+                "Supabase signed URL failed. Status: %s, Response: %s",
+                response.status_code,
+                response.text[:1000],
+            )
+            status = 404 if response.status_code == 404 else 502
+            raise HTTPException(
+                status_code=status,
+                detail=f"Supabase Storage rejected the request (HTTP {response.status_code}).",
+            )
+
+        data = response.json()
+        signed_url = data.get("signedURL") or data.get("signedUrl")
+
+        if not signed_url:
+            logger.error("Unexpected Supabase response: %s", data)
+            raise HTTPException(
+                status_code=502,
+                detail="Supabase did not return a signed URL.",
+            )
+
+        # Supabase returns "/object/sign/..." without the /storage/v1 prefix
+        if signed_url.startswith("/storage/v1"):
+            signed_url = f"{base_url}{signed_url}"
+        elif signed_url.startswith("/"):
+            signed_url = f"{base_url}/storage/v1{signed_url}"
+
+        return signed_url
+
+    except httpx.HTTPError as error:
+        logger.exception("Supabase connection error")
+        raise HTTPException(
+            status_code=502,
+            detail="Could not connect to Supabase Storage.",
+        ) from error
+
+
+
+@router.get("/{applicant_id}/resume")
+def get_applicant_resume(
+    applicant_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    applicant = db.scalar(
+        select(Applicant)
+        .options(joinedload(Applicant.job))
+        .where(Applicant.id == applicant_id)
+    )
+
+    if not applicant:
+        raise HTTPException(
+            status_code=404,
+            detail="Applicant not found.",
+        )
+
+    if not applicant.job:
+        raise HTTPException(
+            status_code=404,
+            detail="Associated job not found.",
+        )
+
+    # Verify access using your existing permission function.
+    ensure_applicant_company_access(
+        db,
+        current_user,
+        applicant.job.company_id,
+    )
+
+    if not applicant.resume_path:
+        raise HTTPException(
+            status_code=404,
+            detail="Resume not found.",
+        )
+
+    # Fetch the resume linked to this specific applicant.
+    signed_url = create_resume_signed_url(
+        applicant.resume_path
+    )
+
+    return {
+        "signed_url": signed_url,
+        "expires_in": 300,
+    }
+
 
 
 def ensure_applicant_company_access(

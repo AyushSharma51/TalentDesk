@@ -507,7 +507,34 @@ export async function updateApplicantStatus(applicantId, newStatus) {
   return data;
 }
 
+// Get a temporary signed URL for an applicant's resume
+export async function getApplicantResume(applicantId) {
+  const response = await fetch(
+    `${API_BASE_URL}/applicants/${applicantId}/resume`,
+    {
+      method: "GET",
+      headers: getAuthHeaders(),
+    }
+  );
 
+  const text = await response.text();
+
+  let data;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    throw new Error(
+      `Server returned a non-JSON response (HTTP ${response.status}). ` +
+        "Check API_BASE_URL and the route prefix."
+    );
+  }
+
+  if (!response.ok) {
+    throw new Error(data.detail || "Failed to access applicant resume.");
+  }
+
+  return data;
+}
 /* ==============================
    INTERVIEW MANAGEMENT API
 ============================== */

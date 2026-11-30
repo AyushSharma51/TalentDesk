@@ -1,4 +1,3 @@
-
 import { useEffect, useMemo, useState } from "react";
 import {
   BriefcaseBusiness,
@@ -116,6 +115,69 @@ function DateFilter({ value, onChange }) {
   );
 }
 
+function FunnelDiagram({ stages, counts }) {
+  const width = 300;
+  const stageHeight = 38;
+  const gap = 4;
+  const centerX = width / 2;
+  const count = stages.length;
+  const height = count * stageHeight + (count - 1) * gap;
+
+  // Half-width of the funnel at a given y: straight edges that
+  // meet in a point at the bottom.
+  const halfWidthAt = (y) => (width / 2) * (1 - y / height);
+
+  return (
+    <svg
+      viewBox={`0 0 ${width} ${height}`}
+      className="funnel-diagram-svg"
+      role="img"
+      aria-label="Recruitment funnel diagram"
+    >
+      {stages.map((stage, index) => {
+        const yTop = index * (stageHeight + gap);
+        const yBottom = yTop + stageHeight;
+
+        const topHalf = halfWidthAt(yTop);
+        const bottomHalf = halfWidthAt(yBottom);
+
+        const points = [
+          `${centerX - topHalf},${yTop}`,
+          `${centerX + topHalf},${yTop}`,
+          `${centerX + bottomHalf},${yBottom}`,
+          `${centerX - bottomHalf},${yBottom}`,
+        ].join(" ");
+
+        // Last layer is a triangle, so nudge its number upward
+        // where there is more room.
+        const isLast = index === count - 1;
+        const textY = isLast ? yTop + stageHeight * 0.38 : yTop + stageHeight / 2;
+
+        return (
+          <g key={stage}>
+            <title>{`${stage}: ${counts[stage]}`}</title>
+            <polygon
+              points={points}
+              fill={STATUS_COLORS[stage]}
+              opacity={counts[stage] === 0 ? 0.55 : 1}
+            />
+            <text
+              x={centerX}
+              y={textY}
+              textAnchor="middle"
+              dominantBaseline="central"
+              fill="#fff"
+              fontSize="14"
+              fontWeight="600"
+            >
+              {counts[stage]}
+            </text>
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
 function Dashboard({ currentUser }) {
   const isSuperAdmin = currentUser?.global_role === "super_admin";
 
@@ -495,60 +557,47 @@ function Dashboard({ currentUser }) {
                     No applications found for this period.
                   </div>
                 ) : (
-                  <div className="dashboard-funnel">
-                    {FUNNEL_STAGES.map((stage) => {
-                      const count = funnelData.counts[stage];
+                  <div className="dashboard-funnel-layout">
+                    {/* Left half: funnel diagram */}
+                    <div className="dashboard-funnel-diagram">
+                      <FunnelDiagram
+                        stages={FUNNEL_STAGES}
+                        counts={funnelData.counts}
+                        maxCount={funnelData.maxCount}
+                      />
+                    </div>
 
-                      const percentage =
-                        (count / funnelData.maxCount) * 100;
-
-                      return (
-                        <div
-                          className="dashboard-funnel-stage"
-                          key={stage}
-                        >
-                          <div className="dashboard-funnel-info">
-                            <span>
-                              <span
-                                className="status-dot"
-                                style={{
-                                  backgroundColor:
-                                    STATUS_COLORS[stage],
-                                }}
-                              />
-                              {stage}
-                            </span>
-
-                            <strong>{count}</strong>
-                          </div>
-
-                          <div className="dashboard-funnel-track">
-                            <div
-                              className="dashboard-funnel-fill"
+                    {/* Right half: compact legend */}
+                    <div className="dashboard-funnel-legend">
+                      {FUNNEL_STAGES.map((stage) => (
+                        <div className="funnel-legend-row" key={stage}>
+                          <span className="funnel-legend-label">
+                            <span
+                              className="status-dot"
                               style={{
-                                width: `${percentage}%`,
-                                backgroundColor:
-                                  STATUS_COLORS[stage],
+                                backgroundColor: STATUS_COLORS[stage],
                               }}
                             />
-                          </div>
+                            {stage}
+                          </span>
+
+                          <strong>{funnelData.counts[stage]}</strong>
                         </div>
-                      );
-                    })}
+                      ))}
 
-                    <div className="dashboard-funnel-rejected">
-                      <span>
-                        <span
-                          className="status-dot"
-                          style={{
-                            backgroundColor:
-                              STATUS_COLORS.rejected,
-                          }}
-                        />
-                        Rejected
-                      </span>
+                      <div className="funnel-legend-row funnel-legend-rejected">
+                        <span className="funnel-legend-label">
+                          <span
+                            className="status-dot"
+                            style={{
+                              backgroundColor: STATUS_COLORS.rejected,
+                            }}
+                          />
+                          rejected
+                        </span>
 
-                      <strong>{funnelData.rejected}</strong>
+                        <strong>{funnelData.rejected}</strong>
+                      </div>
                     </div>
                   </div>
                 )}
