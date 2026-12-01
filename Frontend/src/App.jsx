@@ -9,7 +9,7 @@ import Dashboard from "./pages/Dashboard";
 import Companies from "./pages/Companies";
 import UsersPage from "./pages/Users";
 import Login from "./pages/Login";
-import Jobs from "./pages/Jobs";
+import Jobs from "./pages/jobs";
 import Applicants from "./pages/Applicants";
 import ApplicantDetails from "./pages/ApplicantDetails";
 import Interviews from "./pages/Interviews";

@@ -8,7 +8,7 @@ import {
   Settings,
 } from "lucide-react";
 
-import logo from "../../assets/logo.jpg";
+import logo from "../../assets/logo.JPG";
 
 // Sidebar navigation items and their icons.
 const navigationItems = [
