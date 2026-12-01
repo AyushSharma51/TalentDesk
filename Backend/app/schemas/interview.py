@@ -1,7 +1,7 @@
 
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, AliasPath
 
 
 class InterviewCreate(BaseModel):
@@ -44,6 +44,10 @@ class InterviewResponse(BaseModel):
     id: int
     applicant_id: int
     interviewer_id: int
+    interviewer_name: str | None = Field(
+    default=None,
+    validation_alias=AliasPath("interviewer", "full_name"),
+)
 
     interview_round: str
     scheduled_at: datetime

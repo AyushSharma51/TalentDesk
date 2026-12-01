@@ -754,7 +754,7 @@ function Interviews({ currentUser }) {
                       <td>{interview.interview_round}</td>
 
                       <td>
-                        {interview.interviewer?.full_name ||
+                        {interview.interviewer_name ||
                           `User #${interview.interviewer_id}`}
                       </td>
 
