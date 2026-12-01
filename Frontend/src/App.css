@@ -1375,7 +1375,7 @@ input::placeholder, textarea::placeholder { color: var(--text-muted); }
       rgba(48, 56, 65, 0.18),
       rgba(48, 56, 65, 0.18)
     ),
-    url("./src/assets/login-background.jpg");
+    url("./assets/login-background.jpg");
 
   background-size: cover;
   background-position: center;
