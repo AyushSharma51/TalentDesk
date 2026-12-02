@@ -1,6 +1,19 @@
 
 import { useEffect, useMemo, useState } from "react";
-import { getApplicants } from "../api/client";
+import {
+  getApplicants,
+  updateApplicantStatus,
+} from "../api/client";
+
+const APPLICANT_STATUSES = [
+  "applied",
+  "screening",
+  "shortlisted",
+  "interview",
+  "offered",
+  "hired",
+  "rejected",
+];
 
 function Applicants({ currentUser, onViewApplicant }) {
   const isSuperAdmin = currentUser?.global_role === "super_admin";
@@ -8,6 +21,11 @@ function Applicants({ currentUser, onViewApplicant }) {
   const [applicants, setApplicants] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+
+  // Status update state
+  const [updatingApplicantId, setUpdatingApplicantId] = useState(null);
+  const [statusUpdateError, setStatusUpdateError] = useState("");
+  const [statusUpdateMessage, setStatusUpdateMessage] = useState("");
 
   // Search and filters
   const [searchTerm, setSearchTerm] = useState("");
@@ -61,6 +79,47 @@ function Applicants({ currentUser, onViewApplicant }) {
     fetchApplicants();
   }, [selectedCompany, isSuperAdmin]);
 
+  // Update an applicant's status directly from the table.
+  async function handleStatusChange(applicantId, newStatus) {
+    const previousApplicant = applicants.find(
+      (applicant) => applicant.id === applicantId
+    );
+
+    if (
+      !previousApplicant ||
+      previousApplicant.status === newStatus ||
+      updatingApplicantId !== null
+    ) {
+      return;
+    }
+
+    try {
+      setUpdatingApplicantId(applicantId);
+      setStatusUpdateError("");
+      setStatusUpdateMessage("");
+
+      await updateApplicantStatus(applicantId, newStatus);
+
+      setApplicants((previousApplicants) =>
+        previousApplicants.map((applicant) =>
+          applicant.id === applicantId
+            ? { ...applicant, status: newStatus }
+            : applicant
+        )
+      );
+
+      setStatusUpdateMessage(
+        `Status updated successfully for ${previousApplicant.full_name}.`
+      );
+    } catch (err) {
+      setStatusUpdateError(
+        err.message || "Failed to update applicant status."
+      );
+    } finally {
+      setUpdatingApplicantId(null);
+    }
+  }
+
   // Get unique companies from loaded applicants.
   const companies = useMemo(() => {
     const uniqueCompanies = new Map();
@@ -75,7 +134,7 @@ function Applicants({ currentUser, onViewApplicant }) {
     return Array.from(uniqueCompanies, ([id, name]) => ({
       id,
       name,
-    })).sort((a, b) => a.name.localeCompare(b.name));
+    })).sort((a, b) => (a.name || "").localeCompare(b.name || ""));
   }, [applicants]);
 
   // Get positions belonging to the selected company.
@@ -95,7 +154,7 @@ function Applicants({ currentUser, onViewApplicant }) {
     return Array.from(uniqueJobs, ([id, title]) => ({
       id,
       title,
-    })).sort((a, b) => a.title.localeCompare(b.title));
+    })).sort((a, b) => (a.title || "").localeCompare(b.title || ""));
   }, [applicants, selectedCompany]);
 
   // Apply search and filters.
@@ -192,7 +251,10 @@ function Applicants({ currentUser, onViewApplicant }) {
   };
 
   // Pagination calculations.
-  const totalPages = Math.ceil(sortedApplicants.length / pageSize);
+  const totalPages = Math.max(
+    1,
+    Math.ceil(sortedApplicants.length / pageSize)
+  );
 
   const startIndex = (currentPage - 1) * pageSize;
   const endIndex = startIndex + pageSize;
@@ -218,6 +280,8 @@ function Applicants({ currentUser, onViewApplicant }) {
     setSearchTerm("");
     setSelectedJob("all");
     setSelectedStatus("all");
+    setStatusUpdateError("");
+    setStatusUpdateMessage("");
 
     if (isSuperAdmin) {
       setSelectedCompany("all");
@@ -265,6 +329,18 @@ function Applicants({ currentUser, onViewApplicant }) {
 
       {error && (
         <p className="applicants-error">{error}</p>
+      )}
+
+      {statusUpdateMessage && (
+        <p className="status-success">
+          {statusUpdateMessage}
+        </p>
+      )}
+
+      {statusUpdateError && (
+        <p className="status-error">
+          {statusUpdateError}
+        </p>
       )}
 
       {/* Statistics */}
@@ -439,21 +515,56 @@ function Applicants({ currentUser, onViewApplicant }) {
                       <td>{applicant.job_title}</td>
 
                       <td>
-                        {new Date(
-                          applicant.applied_at
-                        ).toLocaleDateString("en-GB", {
-                          day: "numeric",
-                          month: "short",
-                          year: "numeric",
-                        })}
+                        {applicant.applied_at
+                          ? new Date(
+                              applicant.applied_at
+                            ).toLocaleDateString("en-GB", {
+                              day: "numeric",
+                              month: "short",
+                              year: "numeric",
+                            })
+                          : "N/A"}
                       </td>
 
-                      <td>
-                        <span
+                      {/* Editable Status */}
+                      <td
+                        onClick={(event) =>
+                          event.stopPropagation()
+                        }
+                      >
+                        <select
                           className={`applicant-status ${applicant.status}`}
+                          value={applicant.status}
+                          aria-label={`Change status for ${applicant.full_name}`}
+                          disabled={
+                            updatingApplicantId !== null
+                          }
+                          onClick={(event) =>
+                            event.stopPropagation()
+                          }
+                          onChange={(event) =>
+                            handleStatusChange(
+                              applicant.id,
+                              event.target.value
+                            )
+                          }
                         >
-                          {applicant.status}
-                        </span>
+                          {APPLICANT_STATUSES.map((status) => (
+                            <option
+                              key={status}
+                              value={status}
+                            >
+                              {status.charAt(0).toUpperCase() +
+                                status.slice(1)}
+                            </option>
+                          ))}
+                        </select>
+
+                        {updatingApplicantId === applicant.id && (
+                          <span className="status-saving">
+                            Saving...
+                          </span>
+                        )}
                       </td>
                     </tr>
                   ))}

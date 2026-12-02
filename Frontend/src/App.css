@@ -4011,3 +4011,53 @@ input::placeholder, textarea::placeholder { color: var(--text-muted); }
     grid-template-columns: 1fr;
   }
 }
+
+.applicant-status {
+  cursor: pointer;
+  border: 1px solid transparent;
+  outline: none;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 7px 12px;
+  border-radius: 20px;
+  text-align: center;
+  text-transform: capitalize;
+  appearance: auto;
+}
+
+.applicant-status:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.status-saving {
+  display: block;
+  font-size: 10px;
+  color: #94a3b8;
+  margin-top: 4px;
+}
+
+.status-error {
+  color: #ef4444;
+  margin: 10px 0;
+  font-size: 13px;
+}
+
+.status-saving {
+  display: block;
+  font-size: 10px;
+  color: #94a3b8;
+  margin-top: 4px;
+}
+
+.status-success {
+  color: #22c55e;
+  font-size: 13px;
+  margin: 10px 0;
+}
+
+.status-error {
+  color: #ef4444;
+  font-size: 13px;
+  margin: 10px 0;
+}
