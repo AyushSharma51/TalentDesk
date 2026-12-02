@@ -248,40 +248,43 @@ function Settings({ currentUser, theme, onToggleTheme }) {
           </div>
         );
 
-      case "About":
-        return (
-          <div className="settings-section">
-            <div className="settings-section-heading">
-              <h2>About TalentDesk</h2>
-              <p>Application information.</p>
-            </div>
 
+    case "About":
+    return (
+        <div className="settings-section">
+        <div className="settings-section-heading">
+            <h2>About TalentDesk</h2>
+            <p>Application information.</p>
+        </div>
+
+        <div className="about-card">
             <div className="about-logo">
             <img src={logo} alt="TalentDesk logo" />
             </div>
 
-              <h2>TalentDesk</h2>
-              <p>HR Management Workspace</p>
+            <h2>TalentDesk</h2>
+            <p>HR Management Workspace</p>
 
-              <div className="about-details">
-                <div>
-                  <span>Application</span>
-                  <strong>TalentDesk</strong>
-                </div>
-
-                <div>
-                  <span>Version</span>
-                  <strong>1.0.0</strong>
-                </div>
-
-                <div>
-                  <span>Platform</span>
-                  <strong>Web Application</strong>
-                </div>
-              </div>
+            <div className="about-details">
+            <div>
+                <span>Application</span>
+                <strong>TalentDesk</strong>
             </div>
-          </div>
-        );
+
+            <div>
+                <span>Version</span>
+                <strong>1.0.0</strong>
+            </div>
+
+            <div>
+                <span>Platform</span>
+                <strong>Web Application</strong>
+            </div>
+            </div>
+        </div>
+        </div>
+    );
+
 
       default:
         return null;
