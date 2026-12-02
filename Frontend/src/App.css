@@ -4168,7 +4168,7 @@ input::placeholder, textarea::placeholder { color: var(--text-muted); }
   margin: 0;
 }
 
-.profile-card {
+.settings-page .profile-card  {
   display: flex;
   align-items: center;
   gap: 17px;
@@ -4178,7 +4178,7 @@ input::placeholder, textarea::placeholder { color: var(--text-muted); }
   margin-bottom: 25px;
 }
 
-.profile-avatar {
+.settings-page .profile-avatar {
   width: 58px;
   height: 58px;
   border-radius: 50%;
@@ -4191,12 +4191,12 @@ input::placeholder, textarea::placeholder { color: var(--text-muted); }
   flex-shrink: 0;
 }
 
-.profile-card h3 {
+.settings-page .profile-card h3 {
   margin: 0 0 5px;
   font-size: 16px;
 }
 
-.profile-card p {
+.settings-page .profile-card p {
   color: var(--text-secondary, #888);
   font-size: 13px;
   margin: 0 0 8px;
@@ -4464,4 +4464,16 @@ input::placeholder, textarea::placeholder { color: var(--text-muted); }
   .settings-theme-button {
     width: 100%;
   }
+}
+
+/* Prevent Settings profile styles from affecting the Topbar */
+.topbar .profile-avatar,
+.topbar .user-avatar,
+.topbar .avatar {
+  width: 38px;
+  height: 38px;
+  min-width: 38px;
+  min-height: 38px;
+  max-width: 38px;
+  max-height: 38px;
 }

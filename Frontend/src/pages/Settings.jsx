@@ -1,3 +1,4 @@
+import { useState } from "react";
 
 import {
   UserRound,
@@ -15,8 +16,10 @@ import {
 
 
 
+
+
 function Settings({ currentUser, theme, onToggleTheme }) {
-  const [activeSection, setActiveSection] = React.useState("Profile");
+  const [activeSection, setActiveSection] = useState("Profile");
 
   const isSuperAdmin = currentUser?.global_role === "super_admin";
 
