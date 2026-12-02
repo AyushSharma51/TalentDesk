@@ -14,7 +14,7 @@ import {
   CheckCircle2,
 } from "lucide-react";
 
-
+import logo from "../assets/logo.JPG";
 
 
 
@@ -256,10 +256,9 @@ function Settings({ currentUser, theme, onToggleTheme }) {
               <p>Application information.</p>
             </div>
 
-            <div className="about-card">
-              <div className="about-logo">
-                T
-              </div>
+            <div className="about-logo">
+            <img src={logo} alt="TalentDesk logo" />
+            </div>
 
               <h2>TalentDesk</h2>
               <p>HR Management Workspace</p>

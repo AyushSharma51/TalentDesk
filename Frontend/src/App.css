@@ -4598,3 +4598,21 @@ html[data-theme="light"] .about-card {
   background: #ffffff;
   border-color: #e5e7eb;
 }
+
+.about-logo {
+  width: 70px;
+  height: 70px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  overflow: hidden;
+  margin: 0 auto 14px;
+  background: #ffffff;
+}
+
+.about-logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
