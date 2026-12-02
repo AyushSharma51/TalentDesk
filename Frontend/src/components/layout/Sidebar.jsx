@@ -5,7 +5,7 @@ import {
   BriefcaseBusiness,
   Users,
   CalendarDays,
-  Settings,
+  Settings as SettingsIcon,
 } from "lucide-react";
 
 import logo from "../../assets/logo.JPG";
@@ -20,7 +20,7 @@ const navigationItems = [
   { label: "Users", icon: Users },
 ];
 
-// Pages currently available in TalentDesk.
+// Available application pages.
 const availablePages = [
   "Dashboard",
   "Companies",
@@ -28,6 +28,7 @@ const availablePages = [
   "Applicants",
   "Interviews",
   "Users",
+  "Settings",
 ];
 
 function Sidebar({ activePage, setActivePage }) {
@@ -65,11 +66,7 @@ function Sidebar({ activePage, setActivePage }) {
                 }
               }}
               aria-current={isActive ? "page" : undefined}
-              title={
-                isAvailable
-                  ? item.label
-                  : `${item.label} page is not available yet`
-              }
+              title={item.label}
             >
               <span className="nav-icon" aria-hidden="true">
                 <Icon size={20} strokeWidth={1.8} />
@@ -81,16 +78,21 @@ function Sidebar({ activePage, setActivePage }) {
         })}
       </nav>
 
-      {/* Bottom section: settings and workspace information */}
+      {/* Bottom section */}
       <div className="sidebar-bottom">
         <button
           type="button"
-          className="nav-item settings-item"
-          disabled
-          title="Settings page is not available yet"
+          className={`nav-item settings-item ${
+            activePage === "Settings" ? "active" : ""
+          }`}
+          onClick={() => setActivePage("Settings")}
+          aria-current={
+            activePage === "Settings" ? "page" : undefined
+          }
+          title="Settings"
         >
           <span className="nav-icon" aria-hidden="true">
-            <Settings size={20} strokeWidth={1.8} />
+            <SettingsIcon size={20} strokeWidth={1.8} />
           </span>
 
           <span className="nav-label">Settings</span>
