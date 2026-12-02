@@ -4477,3 +4477,124 @@ input::placeholder, textarea::placeholder { color: var(--text-muted); }
   max-width: 38px;
   max-height: 38px;
 }
+
+
+/* =========================================
+   SETTINGS - DARK MODE
+========================================= */
+
+html[data-theme="dark"] .settings-page {
+  color: #e5e7eb;
+}
+
+html[data-theme="dark"] .settings-navigation,
+html[data-theme="dark"] .settings-content {
+  background: #151d2d;
+  border-color: #2b3547;
+}
+
+html[data-theme="dark"] .settings-navigation > h3 {
+  color: #94a3b8;
+}
+
+html[data-theme="dark"] .settings-nav-item {
+  color: #cbd5e1;
+}
+
+html[data-theme="dark"] .settings-nav-item:hover {
+  background: #202c40;
+}
+
+html[data-theme="dark"] .settings-nav-item.active {
+  background: #1e3a5f;
+  color: #60a5fa;
+}
+
+html[data-theme="dark"] .settings-section-heading h2 {
+  color: #f1f5f9;
+}
+
+html[data-theme="dark"] .settings-section-heading p {
+  color: #94a3b8;
+}
+
+html[data-theme="dark"] .profile-card,
+html[data-theme="dark"] .settings-info-field,
+html[data-theme="dark"] .settings-option-card,
+html[data-theme="dark"] .settings-theme-card,
+html[data-theme="dark"] .about-card {
+  background: #1e293b;
+  border-color: #334155;
+}
+
+html[data-theme="dark"] .settings-page .profile-card h3,
+html[data-theme="dark"] .settings-info-field p,
+html[data-theme="dark"] .settings-option-content h3,
+html[data-theme="dark"] .settings-theme-description h3,
+html[data-theme="dark"] .about-card > h2 {
+  color: #f1f5f9;
+}
+
+html[data-theme="dark"] .settings-page .profile-card p,
+html[data-theme="dark"] .settings-info-field label,
+html[data-theme="dark"] .settings-option-content p,
+html[data-theme="dark"] .settings-theme-description p,
+html[data-theme="dark"] .about-card > p {
+  color: #94a3b8;
+}
+
+html[data-theme="dark"] .settings-page .profile-role {
+  background: #1e3a5f;
+  color: #93c5fd;
+}
+
+html[data-theme="dark"] .settings-option-icon {
+  background: #273449;
+  color: #cbd5e1;
+}
+
+html[data-theme="dark"] .settings-notice {
+  background: #202c40;
+  color: #cbd5e1;
+}
+
+html[data-theme="dark"] .settings-empty-state,
+html[data-theme="dark"] .settings-access-denied {
+  color: #94a3b8;
+}
+
+html[data-theme="dark"] .settings-empty-state h3,
+html[data-theme="dark"] .settings-access-denied h3 {
+  color: #f1f5f9;
+}
+
+html[data-theme="dark"] .about-details > div {
+  border-color: #334155;
+}
+
+html[data-theme="dark"] .about-details span {
+  color: #94a3b8;
+}
+
+html[data-theme="dark"] .about-details strong {
+  color: #e5e7eb;
+}
+
+/* =========================================
+   SETTINGS - LIGHT MODE
+========================================= */
+
+html[data-theme="light"] .settings-navigation,
+html[data-theme="light"] .settings-content {
+  background: #ffffff;
+  border-color: #e5e7eb;
+}
+
+html[data-theme="light"] .profile-card,
+html[data-theme="light"] .settings-info-field,
+html[data-theme="light"] .settings-option-card,
+html[data-theme="light"] .settings-theme-card,
+html[data-theme="light"] .about-card {
+  background: #ffffff;
+  border-color: #e5e7eb;
+}
