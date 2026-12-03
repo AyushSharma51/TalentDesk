@@ -10,11 +10,11 @@ from app.routes.jobs import router as jobs_router
 from app.routes.applicants import router as applicants_router
 from app.routes.interviews import router as interviews_router
 from app.routes.dashboard import router as dashboard_router
-from app.routes.website.public_jobs import (
+from app.routes.website_nbmc.public_jobs import (
     router as public_jobs_router,
 )
 
-from app.routes.website.applications import (
+from app.routes.website_nbmc.applications import (
     router as applications_router,
 )
 
