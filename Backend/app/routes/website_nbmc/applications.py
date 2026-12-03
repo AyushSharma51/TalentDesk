@@ -32,7 +32,7 @@ async def apply_for_job(
     job_id: int,
     full_name: str = Form(..., min_length=2, max_length=150),
     email: str = Form(..., min_length=5, max_length=255),
-    phone: str = Form(..., min_length=5, max_length=20),
+    phone: str = Form(..., min_length=5, max_length=10),
     portfolio_url: str | None = Form(default=None),
     introduction: str | None = Form(default=None),
     resume: UploadFile = File(...),
