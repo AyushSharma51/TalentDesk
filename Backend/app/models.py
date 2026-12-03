@@ -144,7 +144,7 @@ class Applicant(Base):
 
     full_name: Mapped[str] = mapped_column(String(150), nullable=False)
     email: Mapped[str] = mapped_column(String(255), nullable=False, index=True)
-    phone: Mapped[str] = mapped_column(String(20), nullable=False)
+    phone: Mapped[str] = mapped_column(String(10), nullable=False)
 
     portfolio_url: Mapped[str | None] = mapped_column(String(500))
     introduction: Mapped[str | None] = mapped_column(Text)
