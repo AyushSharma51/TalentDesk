@@ -10,6 +10,14 @@ from app.routes.jobs import router as jobs_router
 from app.routes.applicants import router as applicants_router
 from app.routes.interviews import router as interviews_router
 from app.routes.dashboard import router as dashboard_router
+from app.routes.website.public_jobs import (
+    router as public_jobs_router,
+)
+
+from app.routes.website.applications import (
+    router as applications_router,
+)
+
 
 
 app = FastAPI(
@@ -22,6 +30,8 @@ app.add_middleware(
     allow_origins=[
         "http://localhost:5173",
         "https://talent-desk-nine.vercel.app",
+        "http://localhost:5500",
+        "http://127.0.0.1:5500",
     ],
     allow_credentials=True,
     allow_methods=["*"],
@@ -39,6 +49,8 @@ app.include_router(jobs_router)
 app.include_router(applicants_router)
 app.include_router(interviews_router)
 app.include_router(dashboard_router)
+app.include_router(public_jobs_router)
+app.include_router(applications_router)
 
 #-------------------------------------------------------------------------------------
 
