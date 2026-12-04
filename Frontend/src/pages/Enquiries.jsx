@@ -1,7 +1,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { getEnquiries } from "../api/client";
-import "./Enquiries.css";
+
 
 function Enquiries() {
   const [enquiries, setEnquiries] = useState([]);
