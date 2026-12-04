@@ -1,10 +1,12 @@
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models import Enquiry
 from app.schemas.enquiry import EnquiryCreate, EnquiryResponse
-
+from app.core.dependencies import require_super_admin
+from app.core.dependencies import require_enquiry_access
 
 router = APIRouter(
     prefix="/public/enquiries",
@@ -12,6 +14,7 @@ router = APIRouter(
 )
 
 
+# Public endpoint: Submit an enquiry from the NBMC website.
 @router.post(
     "/",
     response_model=EnquiryResponse,
@@ -47,3 +50,19 @@ def create_enquiry(
         ) from exc
 
     return enquiry
+
+
+# Protected endpoint: Retrieve all website enquiries.
+@router.get(
+    "/",
+    response_model=list[EnquiryResponse],
+)
+def get_enquiries(
+    db: Session = Depends(get_db),
+    current_user=Depends(require_enquiry_access),
+):
+    return (
+        db.query(Enquiry)
+        .order_by(Enquiry.created_at.desc())
+        .all()
+    )

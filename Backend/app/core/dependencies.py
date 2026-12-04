@@ -113,3 +113,20 @@ def ensure_can_manage_company(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Admin access to this company is required",
         )
+
+
+def require_enquiry_access(
+    current_user: User = Depends(get_current_user),
+) -> User:
+    # Super Admin can access all enquiries.
+    if current_user.global_role == "super_admin":
+        return current_user
+
+    # Interviewers cannot access website enquiries.
+    if current_user.global_role == "interviewer":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You do not have permission to view enquiries",
+        )
+
+    return current_user
