@@ -17,7 +17,9 @@ from app.routes.website_nbmc.public_jobs import (
 from app.routes.website_nbmc.applications import (
     router as applications_router,
 )
-
+from app.routes.website_nbmc.enquiries import (
+    router as enquiries_router,
+)
 
 
 app = FastAPI(
@@ -52,6 +54,7 @@ app.include_router(interviews_router)
 app.include_router(dashboard_router)
 app.include_router(public_jobs_router)
 app.include_router(applications_router)
+app.include_router(enquiries_router)
 
 #-------------------------------------------------------------------------------------
 
