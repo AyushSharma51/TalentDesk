@@ -1,8 +1,16 @@
 
 import { useState } from "react";
-import { Sun, Moon, CalendarDays } from "lucide-react";
 
-function Topbar({ onLogout, currentUser, theme, onToggleTheme, activePage }) {
+import { Sun, Moon, CalendarDays, Menu } from "lucide-react";
+
+function Topbar({
+  onLogout,
+  currentUser,
+  theme,
+  onToggleTheme,
+  activePage,
+  onMenuClick,
+}) {
   const [isProfileOpen, setIsProfileOpen] = useState(false);
 
   // User information
@@ -53,6 +61,15 @@ function Topbar({ onLogout, currentUser, theme, onToggleTheme, activePage }) {
   return (
     <header className="topbar">
       {/* Dynamic Breadcrumb */}
+      <button
+        type="button"
+        className="mobile-menu-button"
+        onClick={onMenuClick}
+        aria-label="Open navigation menu"
+      >
+        <Menu size={22} />
+      </button>
+
       <div className="breadcrumb">
         <span>Workspace</span>
         <span className="breadcrumb-separator">/</span>

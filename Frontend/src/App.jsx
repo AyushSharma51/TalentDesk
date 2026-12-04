@@ -23,6 +23,8 @@ const API_BASE_URL = (
 function App() {
   const [activePage, setActivePage] = useState("Dashboard");
 
+  const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
+
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isCheckingAuth, setIsCheckingAuth] = useState(true);
   const [currentUser, setCurrentUser] = useState(null);
@@ -83,6 +85,7 @@ function App() {
   async function handleLoginSuccess() {
     setActivePage("Dashboard");
     setSelectedApplicantId(null);
+    setIsMobileSidebarOpen(false);
 
     const token = localStorage.getItem("access_token");
 
@@ -124,12 +127,14 @@ function App() {
     setIsAuthenticated(false);
     setActivePage("Dashboard");
     setSelectedApplicantId(null);
+    setIsMobileSidebarOpen(false);
   }
 
   // Handle sidebar navigation.
   function handlePageChange(page) {
     setActivePage(page);
     setSelectedApplicantId(null);
+    setIsMobileSidebarOpen(false);
   }
 
   // Return to the applicants listing.
@@ -160,18 +165,23 @@ function App() {
 
   return (
     <div className="app-layout">
+      {/* Sidebar navigation */}
       <Sidebar
         activePage={activePage}
         setActivePage={handlePageChange}
+        isMobileOpen={isMobileSidebarOpen}
+        onClose={() => setIsMobileSidebarOpen(false)}
       />
 
       <div className="main-area">
+        {/* Top navigation */}
         <Topbar
           onLogout={handleLogout}
           currentUser={currentUser}
           theme={theme}
           onToggleTheme={handleToggleTheme}
           activePage={activePage}
+          onMenuClick={() => setIsMobileSidebarOpen(true)}
         />
 
         {/* Dashboard */}
