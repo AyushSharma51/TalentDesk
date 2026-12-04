@@ -6,6 +6,7 @@ import {
   Users,
   CalendarDays,
   Settings as SettingsIcon,
+  MessageSquareText,
 } from "lucide-react";
 
 import logo from "../../assets/logo.JPG";
@@ -17,6 +18,7 @@ const navigationItems = [
   { label: "Jobs", icon: BriefcaseBusiness },
   { label: "Applicants", icon: Users },
   { label: "Interviews", icon: CalendarDays },
+  { label: "Enquiries", icon: MessageSquareText },
   { label: "Users", icon: Users },
 ];
 
@@ -27,6 +29,7 @@ const availablePages = [
   "Jobs",
   "Applicants",
   "Interviews",
+  "Enquiries",
   "Users",
   "Settings",
 ];

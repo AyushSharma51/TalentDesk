@@ -670,3 +670,27 @@ export async function getDashboard(companyId = null) {
 
   return response.json();
 }
+
+
+/* ==============================
+   WEBSITE ENQUIRIES API
+============================== */
+
+// Get all enquiries submitted through the NBMC website
+export async function getEnquiries() {
+  const response = await fetch(
+    `${API_BASE_URL}/public/enquiries/`,
+    {
+      method: "GET",
+      headers: getAuthHeaders(),
+    }
+  );
+
+  const data = await response.json().catch(() => ({}));
+
+  if (!response.ok) {
+    throw new Error(data.detail || "Failed to fetch enquiries.");
+  }
+
+  return data;
+}

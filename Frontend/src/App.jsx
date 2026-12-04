@@ -13,6 +13,7 @@ import Jobs from "./pages/jobs";
 import Applicants from "./pages/Applicants";
 import ApplicantDetails from "./pages/ApplicantDetails";
 import Interviews from "./pages/Interviews";
+import Enquiries from "./pages/Enquiries";
 import Settings from "./pages/Settings";
 
 const API_BASE_URL = (
@@ -211,6 +212,11 @@ function App() {
         {/* Interviews */}
         {activePage === "Interviews" && (
           <Interviews currentUser={currentUser} />
+        )}
+
+        {/* Enquiries */}
+        {activePage === "Enquiries" && (
+          <Enquiries currentUser={currentUser} />
         )}
 
         {/* Settings */}
