@@ -10,6 +10,7 @@ import {
 } from "../api/client";
 
 function UsersPage({ currentUser }) {
+  const [userMode, setUserMode] = useState("new");
   const [companies, setCompanies] = useState([]);
   const [selectedCompanyId, setSelectedCompanyId] = useState("");
   const [users, setUsers] = useState([]);
@@ -188,6 +189,7 @@ function UsersPage({ currentUser }) {
       role: "interviewer",
     });
 
+    setUserMode("new");
     setShowForm(false);
   }
 
@@ -197,7 +199,7 @@ function UsersPage({ currentUser }) {
     setMessage("");
 
     if (!canManageSelectedCompany) {
-      setError("You do not have permission to create users.");
+      setError("You do not have permission to manage users.");
       return;
     }
 
@@ -206,17 +208,35 @@ function UsersPage({ currentUser }) {
       return;
     }
 
+    const payload = {
+      email: form.email.trim(),
+      company_id: Number(selectedCompanyId),
+      role: form.role,
+    };
+
+    if (userMode === "new") {
+      payload.full_name = form.full_name.trim();
+      payload.password = form.password;
+    }
+
+    setLoading(true);
+
     try {
-      await createUser({
-        ...form,
-        company_id: Number(selectedCompanyId),
-      });
+      await createUser(payload);
 
       resetForm();
-      setMessage("User created successfully.");
+
+      setMessage(
+        userMode === "new"
+          ? "User created and assigned successfully."
+          : "Existing user added to this company successfully."
+      );
+
       await refreshUsers();
     } catch (err) {
-      setError(err.message || "Failed to create user.");
+      setError(err.message || "Failed to add user.");
+    } finally {
+      setLoading(false);
     }
   }
 
@@ -458,22 +478,44 @@ function UsersPage({ currentUser }) {
         </p>
       )}
 
+
       {showForm && canManageSelectedCompany && (
         <form className="user-form" onSubmit={handleCreateUser}>
-          <h2>Create User</h2>
+          <h2>{userMode === "new" ? "Create User" : "Add Existing User"}</h2>
 
           <label>
-            Full name
-            <input
-              name="full_name"
-              value={form.full_name}
-              onChange={updateForm}
-              minLength={2}
-              maxLength={150}
-              autoComplete="name"
-              required
-            />
+            Account type
+            <select
+              value={userMode}
+              onChange={(event) => {
+                setUserMode(event.target.value);
+                setForm((previous) => ({
+                  ...previous,
+                  full_name: "",
+                  password: "",
+                }));
+                setError("");
+              }}
+            >
+              <option value="new">Create a new account</option>
+              <option value="existing">Add an existing account</option>
+            </select>
           </label>
+
+          {userMode === "new" && (
+            <label>
+              Full name
+              <input
+                name="full_name"
+                value={form.full_name}
+                onChange={updateForm}
+                minLength={2}
+                maxLength={150}
+                autoComplete="name"
+                required
+              />
+            </label>
+          )}
 
           <label>
             Email
@@ -487,19 +529,28 @@ function UsersPage({ currentUser }) {
             />
           </label>
 
-          <label>
-            Temporary password
-            <input
-              name="password"
-              type="password"
-              value={form.password}
-              onChange={updateForm}
-              minLength={8}
-              maxLength={128}
-              autoComplete="new-password"
-              required
-            />
-          </label>
+          {userMode === "new" && (
+            <label>
+              Temporary password
+              <input
+                name="password"
+                type="password"
+                value={form.password}
+                onChange={updateForm}
+                minLength={8}
+                maxLength={128}
+                autoComplete="new-password"
+                required
+              />
+            </label>
+          )}
+
+          {userMode === "existing" && (
+            <p>
+              Enter the email address of an existing TalentDesk user.
+              Their existing password and account details will remain unchanged.
+            </p>
+          )}
 
           <label>
             Company role
@@ -515,7 +566,11 @@ function UsersPage({ currentUser }) {
           </label>
 
           <button type="submit" disabled={loading}>
-            Create User
+            {loading
+              ? "Please wait..."
+              : userMode === "new"
+                ? "Create User"
+                : "Add Existing User"}
           </button>
         </form>
       )}

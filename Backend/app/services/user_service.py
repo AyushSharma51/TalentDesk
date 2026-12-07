@@ -76,26 +76,78 @@ def get_user(db: Session, user_id: int) -> User | None:
 
 
 
+
 def create_user(db: Session, user_data: UserCreate) -> User:
-    email = str(user_data.email).lower()
+    email = str(user_data.email).strip().lower()
 
-    # 1. Check whether the email is already registered.
-    existing_user = db.scalar(
-        select(User).where(User.email == email)
-    )
-
-    if existing_user:
-        raise ValueError("Email is already registered")
-
-    # 2. Verify that the selected company exists.
+    # Verify that the selected company exists.
     company = db.get(Company, user_data.company_id)
 
     if company is None:
         raise LookupError("Company not found")
 
-    # 3. Create the user without committing yet.
+    # Check whether this email already has an account.
+    existing_user = db.scalar(
+        select(User).where(User.email == email)
+    )
+
+    if existing_user:
+        if not existing_user.is_active:
+            raise ValueError(
+                "This user account is inactive. "
+                "Contact a Super Admin."
+            )
+
+        # Check whether the user already belongs to this company.
+        existing_assignment = db.get(
+            UserCompany,
+            (existing_user.id, user_data.company_id),
+        )
+
+        if existing_assignment is not None:
+            if existing_assignment.is_active:
+                raise ValueError(
+                    "User is already assigned to this company"
+                )
+
+            raise ValueError(
+                "This user was previously removed from this company. "
+                "Use the restore option instead."
+            )
+
+        # Reuse the existing account and create a new assignment.
+        assignment = UserCompany(
+            user_id=existing_user.id,
+            company_id=user_data.company_id,
+            role=user_data.role,
+        )
+
+        try:
+            db.add(assignment)
+            db.commit()
+
+            return get_user(db, existing_user.id)
+
+        except IntegrityError as exc:
+            db.rollback()
+            raise ValueError(
+                "Could not create company assignment."
+            ) from exc
+
+    # No existing account: name and password are required.
+    if not user_data.full_name:
+        raise ValueError(
+            "Full name is required when creating a new user."
+        )
+
+    if not user_data.password:
+        raise ValueError(
+            "Password is required when creating a new user."
+        )
+
+    # Create a new user and company assignment together.
     user = User(
-        full_name=user_data.full_name,
+        full_name=user_data.full_name.strip(),
         email=email,
         password_hash=password_hash.hash(user_data.password),
         is_active=True,
@@ -103,11 +155,8 @@ def create_user(db: Session, user_data: UserCreate) -> User:
 
     try:
         db.add(user)
-
-        # Obtain the generated user ID before creating the assignment.
         db.flush()
 
-        # 4. Assign the new user to the selected company.
         assignment = UserCompany(
             user_id=user.id,
             company_id=user_data.company_id,
@@ -115,18 +164,15 @@ def create_user(db: Session, user_data: UserCreate) -> User:
         )
 
         db.add(assignment)
-
-        # 5. Commit both changes together.
         db.commit()
 
-        # 6. Return the user with company details loaded.
         return get_user(db, user.id)
 
     except IntegrityError as exc:
         db.rollback()
         raise ValueError(
-            "Could not create user. Check whether the email "
-            "is already registered or the company assignment is valid."
+            "Could not create user or company assignment. "
+            "Please check whether the email is already registered."
         ) from exc
 
     except Exception:
