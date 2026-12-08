@@ -178,7 +178,7 @@ function FunnelDiagram({ stages, counts }) {
     </svg>
   );
 }
-function Dashboard({ currentUser }) {
+function Dashboard({ currentUser, selectedCompany, setSelectedCompany }) {
   const isSuperAdmin = currentUser?.global_role === "super_admin";
 
   const companyAssignments = useMemo(() => {
@@ -188,10 +188,6 @@ function Dashboard({ currentUser }) {
         ["admin", "hr"].includes(assignment.role)
     );
   }, [currentUser]);
-
-  const [selectedCompany, setSelectedCompany] = useState(
-    isSuperAdmin ? "" : String(companyAssignments[0]?.company_id || "")
-  );
 
   const [dashboard, setDashboard] = useState(null);
   const [applicants, setApplicants] = useState([]);

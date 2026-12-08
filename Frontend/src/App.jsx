@@ -20,9 +20,24 @@ const API_BASE_URL = (
   import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000"
 ).replace(/\/$/, "");
 
+// Determine the initial company selection for the logged-in user.
+function getInitialSelectedCompany(user) {
+  if (user.global_role === "super_admin") {
+    return "";
+  }
+
+  const defaultAssignment = user.company_assignments?.find(
+    (assignment) =>
+      assignment.is_active &&
+      ["admin", "hr"].includes(assignment.role)
+  );
+
+  return String(defaultAssignment?.company_id || "");
+}
+
 function App() {
   const [activePage, setActivePage] = useState("Dashboard");
-
+  const [selectedCompany, setSelectedCompany] = useState("");
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
 
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -66,12 +81,14 @@ function App() {
         const user = await response.json();
 
         setCurrentUser(user);
+        setSelectedCompany(getInitialSelectedCompany(user));
         setIsAuthenticated(true);
       } catch (error) {
         console.error("Authentication verification failed:", error);
 
         localStorage.removeItem("access_token");
         setCurrentUser(null);
+        setSelectedCompany("");
         setIsAuthenticated(false);
       } finally {
         setIsCheckingAuth(false);
@@ -91,6 +108,7 @@ function App() {
 
     if (!token) {
       setIsAuthenticated(false);
+      setSelectedCompany("");
       return;
     }
 
@@ -109,12 +127,14 @@ function App() {
       const freshUser = await response.json();
 
       setCurrentUser(freshUser);
+      setSelectedCompany(getInitialSelectedCompany(freshUser));
       setIsAuthenticated(true);
     } catch (error) {
       console.error("Failed to refresh user profile:", error);
 
       localStorage.removeItem("access_token");
       setCurrentUser(null);
+      setSelectedCompany("");
       setIsAuthenticated(false);
     }
   }
@@ -124,6 +144,7 @@ function App() {
     localStorage.removeItem("access_token");
 
     setCurrentUser(null);
+    setSelectedCompany("");
     setIsAuthenticated(false);
     setActivePage("Dashboard");
     setSelectedApplicantId(null);
@@ -186,7 +207,11 @@ function App() {
 
         {/* Dashboard */}
         {activePage === "Dashboard" && (
-          <Dashboard currentUser={currentUser} />
+          <Dashboard
+            currentUser={currentUser}
+            selectedCompany={selectedCompany}
+            setSelectedCompany={setSelectedCompany}
+          />
         )}
 
         {/* Companies */}
@@ -226,7 +251,10 @@ function App() {
 
         {/* Enquiries */}
         {activePage === "Enquiries" && (
-          <Enquiries currentUser={currentUser} />
+          <Enquiries
+            currentUser={currentUser}
+            selectedCompany={selectedCompany}
+          />
         )}
 
         {/* Settings */}

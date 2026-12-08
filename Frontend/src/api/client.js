@@ -677,9 +677,15 @@ export async function getDashboard(companyId = null) {
 ============================== */
 
 // Get all enquiries submitted through the NBMC website
-export async function getEnquiries() {
+
+// Get enquiries for the selected company
+export async function getEnquiries(companySlug) {
+  if (!companySlug) {
+    throw new Error("Please select a company to view enquiries.");
+  }
+
   const response = await fetch(
-    `${API_BASE_URL}/public/enquiries/`,
+    `${API_BASE_URL}/public/${companySlug}/enquiries/`,
     {
       method: "GET",
       headers: getAuthHeaders(),

@@ -42,6 +42,7 @@ def login(
 
 
 
+
 @router.get("/me")
 def get_me(
     current_user: User = Depends(get_current_user),
@@ -50,6 +51,7 @@ def get_me(
         {
             "company_id": assignment.company_id,
             "company_name": assignment.company.name,
+            "company_slug": assignment.company.slug,
             "role": assignment.role,
             "is_active": assignment.is_active,
         }

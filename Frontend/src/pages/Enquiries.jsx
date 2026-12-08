@@ -1,9 +1,9 @@
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { getEnquiries } from "../api/client";
 
 
-function Enquiries() {
+function Enquiries({ currentUser, selectedCompany }) {
   const [enquiries, setEnquiries] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -17,24 +17,69 @@ function Enquiries() {
 
   const [selectedEnquiry, setSelectedEnquiry] = useState(null);
 
-  // Fetch enquiries from the backend.
-  async function fetchEnquiries() {
+  // Resolve the selected company using the shared company selection.
+  const selectedAssignment = useMemo(() => {
+    return (currentUser?.company_assignments || []).find(
+      (assignment) =>
+        assignment.is_active !== false &&
+        String(assignment.company_id) === String(selectedCompany)
+    );
+  }, [currentUser, selectedCompany]);
+
+  const companySlug = selectedAssignment?.company_slug;
+
+  // Fetch enquiries for the currently selected company.
+  const fetchEnquiries = useCallback(async (isActive = () => true) => {
+    if (!companySlug) {
+      if (isActive()) {
+        setEnquiries([]);
+        setLoading(false);
+      }
+      return;
+    }
+
     try {
       setLoading(true);
       setError("");
 
-      const data = await getEnquiries();
-      setEnquiries(Array.isArray(data) ? data : []);
+      const data = await getEnquiries(companySlug);
+
+      if (isActive()) {
+        setEnquiries(Array.isArray(data) ? data : []);
+      }
     } catch (err) {
-      setError(err.message || "Failed to fetch enquiries.");
+      if (isActive()) {
+        setEnquiries([]);
+        setError(err.message || "Failed to fetch enquiries.");
+      }
     } finally {
-      setLoading(false);
+      if (isActive()) {
+        setLoading(false);
+      }
     }
-  }
+  }, [companySlug]);
 
   useEffect(() => {
-    fetchEnquiries();
-  }, []);
+    let isActive = true;
+
+    setSelectedEnquiry(null);
+
+    if (!selectedCompany) {
+      setEnquiries([]);
+      setError("");
+      setLoading(false);
+    } else if (!companySlug) {
+      setEnquiries([]);
+      setLoading(false);
+      setError("The selected company does not have a company slug. Please check the /auth/me response.");
+    } else {
+      fetchEnquiries(() => isActive);
+    }
+
+    return () => {
+      isActive = false;
+    };
+  }, [selectedCompany, companySlug, fetchEnquiries]);
 
   // Filter enquiries using the search term and category.
   const filteredEnquiries = useMemo(() => {
@@ -153,6 +198,45 @@ function Enquiries() {
   function goToNextPage() {
     setCurrentPage((page) =>
       Math.min(totalPages, page + 1)
+    );
+  }
+
+  // Enquiries are company-specific, so require an individual selection.
+  if (!selectedCompany) {
+    return (
+      <div className="enquiries-page">
+        <div className="enquiries-header">
+          <div>
+            <h1>Website Enquiries</h1>
+            <p>
+              View and manage enquiries submitted through the company website.
+            </p>
+          </div>
+        </div>
+
+        <div className="enquiries-message">
+          Please select an individual company from the Dashboard before viewing enquiries.
+        </div>
+      </div>
+    );
+  }
+
+  if (!companySlug) {
+    return (
+      <div className="enquiries-page">
+        <div className="enquiries-header">
+          <div>
+            <h1>Website Enquiries</h1>
+            <p>
+              View and manage enquiries submitted through the company website.
+            </p>
+          </div>
+        </div>
+
+        <p className="enquiries-error">
+          The selected company could not be identified. Make sure its company_slug is included in the /auth/me response.
+        </p>
+      </div>
     );
   }
 
