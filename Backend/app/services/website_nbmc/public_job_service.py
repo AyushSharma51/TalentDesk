@@ -1,26 +1,24 @@
 
-import os
-
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app.models import Company, Job
 
 
-def get_nbmc_company(db: Session) -> Company:
-    company_slug = os.getenv("NBMC_COMPANY_SLUG")
-
-    if not company_slug:
-        raise RuntimeError(
-            "NBMC_COMPANY_SLUG is missing from environment variables."
-        )
+def get_company_by_slug(
+    db: Session,
+    company_slug: str,
+) -> Company:
+    slug = company_slug.strip().lower()
 
     company = db.scalar(
-        select(Company).where(Company.slug == company_slug)
+        select(Company).where(Company.slug == slug)
     )
 
     if company is None:
-        raise LookupError("NBMC company was not found.")
+        raise LookupError(
+            f"Company with slug '{slug}' was not found."
+        )
 
     return company
 
@@ -44,6 +42,7 @@ def serialize_job(job: Job, company_name: str) -> dict:
 
 def get_public_jobs(
     db: Session,
+    company_slug: str,
     page: int = 1,
     page_size: int = 10,
     search: str | None = None,
@@ -52,14 +51,14 @@ def get_public_jobs(
     work_mode: str | None = None,
 ) -> dict:
 
-    company = get_nbmc_company(db)
+    company = get_company_by_slug(db, company_slug)
 
     filters = [
         Job.company_id == company.id,
         Job.status == "published",
     ]
 
-    if search:
+    if search and search.strip():
         term = f"%{search.strip()}%"
 
         filters.append(
@@ -70,7 +69,7 @@ def get_public_jobs(
             )
         )
 
-    if department:
+    if department and department.strip():
         filters.append(
             Job.department.ilike(f"%{department.strip()}%")
         )
@@ -116,10 +115,11 @@ def get_public_jobs(
 
 def get_public_job_details(
     db: Session,
+    company_slug: str,
     job_id: int,
 ) -> dict | None:
 
-    company = get_nbmc_company(db)
+    company = get_company_by_slug(db, company_slug)
 
     job = db.scalar(
         select(Job).where(

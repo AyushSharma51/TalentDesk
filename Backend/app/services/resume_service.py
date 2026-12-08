@@ -16,9 +16,10 @@ async def upload_resume(
     db: Session,
     job_id: int,
     file: UploadFile,
+    expected_company_id: int | None = None,
 ) -> str:
 
-    # Check that the job exists and is published
+    # Check that the job exists and is published.
     job = db.get(Job, job_id)
 
     if not job or job.status != "published":
@@ -27,14 +28,24 @@ async def upload_resume(
             detail="Job not found or not accepting applications.",
         )
 
-    # Validate file extension
+    # Verify company ownership when the caller supplies an expected company.
+    if (
+        expected_company_id is not None
+        and job.company_id != expected_company_id
+    ):
+        raise HTTPException(
+            status_code=404,
+            detail="Job not found or not accepting applications.",
+        )
+
+    # Validate file extension.
     if not file.filename or not file.filename.lower().endswith(".pdf"):
         raise HTTPException(
             status_code=400,
             detail="Only PDF files are allowed.",
         )
 
-    # Read maximum allowed size + 1 byte
+    # Read maximum allowed size + 1 byte.
     file_content = await file.read(MAX_FILE_SIZE + 1)
 
     if not file_content:
@@ -49,20 +60,18 @@ async def upload_resume(
             detail="Resume cannot exceed 5 MB.",
         )
 
-    # Validate PDF signature
+    # Validate PDF signature.
     if not file_content.startswith(b"%PDF-"):
         raise HTTPException(
             status_code=400,
             detail="Invalid PDF file.",
         )
 
-    # Generate unique filename
+    # Generate a unique filename inside the company's folder.
     file_name = f"{uuid.uuid4()}.pdf"
-
-    # Organize files by company
     file_path = f"company_{job.company_id}/{file_name}"
 
-    # Upload to Supabase Storage
+    # Upload to Supabase Storage.
     try:
         supabase.storage.from_(BUCKET_NAME).upload(
             path=file_path,

@@ -130,3 +130,36 @@ def require_enquiry_access(
         )
 
     return current_user
+
+
+
+def ensure_can_access_company_enquiries(
+    db: Session,
+    current_user: User,
+    company_id: int,
+) -> None:
+    # Super Admin can access every company's enquiries.
+    if current_user.global_role == "super_admin":
+        return
+
+    # Interviewers cannot access enquiries.
+    if current_user.global_role == "interviewer":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You do not have permission to access enquiries.",
+        )
+
+    # Every other role needs an active assignment to this company.
+    assignment = db.scalar(
+        select(UserCompany).where(
+            UserCompany.user_id == current_user.id,
+            UserCompany.company_id == company_id,
+            UserCompany.is_active.is_(True),
+        )
+    )
+
+    if assignment is None or assignment.role == "interviewer":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You do not have permission to access these enquiries.",
+        )

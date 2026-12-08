@@ -1,3 +1,4 @@
+
 from datetime import datetime
 from typing import Literal
 
@@ -25,6 +26,7 @@ class EnquiryResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
+    company_id: int
     name: str
     email: EmailStr
     organisation: str | None

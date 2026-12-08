@@ -1,30 +1,48 @@
 
 from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.models import Enquiry
+from app.models import Company, Enquiry, User
 from app.schemas.enquiry import EnquiryCreate, EnquiryResponse
-from app.core.dependencies import require_super_admin
-from app.core.dependencies import require_enquiry_access
+from app.core.dependencies import (
+    get_current_user,
+    ensure_can_access_company_enquiries,
+)
+
 
 router = APIRouter(
-    prefix="/public/enquiries",
-    tags=["NBMC Website - Enquiries"],
+    prefix="/public",
+    tags=["Public Website - Enquiries"],
 )
 
 
-# Public endpoint: Submit an enquiry from the NBMC website.
-@router.post(
-    "/",
-    response_model=EnquiryResponse,
-    status_code=status.HTTP_201_CREATED,
-)
-def create_enquiry(
+def get_company(db: Session, company_slug: str) -> Company:
+    company = db.scalar(
+        select(Company).where(
+            Company.slug == company_slug.strip().lower()
+        )
+    )
+
+    if company is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Company not found.",
+        )
+
+    return company
+
+
+def save_enquiry(
+    db: Session,
+    company_slug: str,
     payload: EnquiryCreate,
-    db: Session = Depends(get_db),
 ):
+    company = get_company(db, company_slug)
+
     enquiry = Enquiry(
+        company_id=company.id,
         name=payload.name.strip(),
         email=str(payload.email).strip().lower(),
         organisation=(
@@ -45,24 +63,82 @@ def create_enquiry(
     except Exception as exc:
         db.rollback()
         raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            status_code=500,
             detail="Your enquiry could not be saved. Please try again.",
         ) from exc
 
     return enquiry
 
 
-# Protected endpoint: Retrieve all website enquiries.
+def fetch_enquiries(
+    db: Session,
+    company_slug: str,
+    current_user: User,
+):
+    company = get_company(db, company_slug)
+
+    ensure_can_access_company_enquiries(
+        db=db,
+        current_user=current_user,
+        company_id=company.id,
+    )
+
+    return db.scalars(
+        select(Enquiry)
+        .where(Enquiry.company_id == company.id)
+        .order_by(Enquiry.created_at.desc())
+    ).all()
+
+
+# Public: submit an enquiry for a specific company.
+@router.post(
+    "/{company_slug}/enquiries/",
+    response_model=EnquiryResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+def create_company_enquiry(
+    company_slug: str,
+    payload: EnquiryCreate,
+    db: Session = Depends(get_db),
+):
+    return save_enquiry(db, company_slug, payload)
+
+
+# Protected: retrieve enquiries belonging to a specific company.
 @router.get(
-    "/",
+    "/{company_slug}/enquiries/",
     response_model=list[EnquiryResponse],
 )
-def get_enquiries(
+def get_company_enquiries(
+    company_slug: str,
     db: Session = Depends(get_db),
-    current_user=Depends(require_enquiry_access),
+    current_user: User = Depends(get_current_user),
 ):
-    return (
-        db.query(Enquiry)
-        .order_by(Enquiry.created_at.desc())
-        .all()
-    )
+    return fetch_enquiries(db, company_slug, current_user)
+
+
+# Legacy NBMC submission endpoint.
+@router.post(
+    "/enquiries/",
+    response_model=EnquiryResponse,
+    status_code=status.HTTP_201_CREATED,
+    include_in_schema=False,
+)
+def create_nbmc_enquiry(
+    payload: EnquiryCreate,
+    db: Session = Depends(get_db),
+):
+    return save_enquiry(db, "nbmc", payload)
+
+
+# Legacy NBMC retrieval endpoint.
+@router.get(
+    "/enquiries/",
+    response_model=list[EnquiryResponse],
+    include_in_schema=False,
+)
+def get_nbmc_enquiries(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    return fetch_enquiries(db, "nbmc", current_user)

@@ -252,10 +252,17 @@ class Interview(Base):
     )
 
 
+
 class Enquiry(Base):
     __tablename__ = "enquiries"
 
     id: Mapped[int] = mapped_column(primary_key=True, index=True)
+
+    company_id: Mapped[int] = mapped_column(
+        ForeignKey("companies.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
 
     name: Mapped[str] = mapped_column(String(150), nullable=False)
     email: Mapped[str] = mapped_column(String(255), nullable=False, index=True)
@@ -276,3 +283,5 @@ class Enquiry(Base):
         default=lambda: datetime.now(timezone.utc),
         nullable=False,
     )
+
+    company: Mapped["Company"] = relationship()
