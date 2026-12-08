@@ -14,6 +14,17 @@ EnquiryCategory = Literal[
 ]
 
 
+SofsureEnquiryCategory = Literal[
+    "EdTech",
+    "Governance",
+    "AI Model",
+    "Logistics",
+    "Financial Solutions",
+    "Supply Chain",
+    "Health Solutions",
+    "Media Tech",
+]
+
 class EnquiryCreate(BaseModel):
     name: str = Field(min_length=2, max_length=150)
     email: EmailStr
