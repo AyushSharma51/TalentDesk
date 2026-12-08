@@ -375,6 +375,7 @@ function Enquiries({ currentUser, selectedCompany }) {
                     <th>Name</th>
                     <th>Email</th>
                     <th>Organisation</th>
+                    <th>Source Company</th>
                     <th>Category</th>
                     <th>Submitted On</th>
                     <th>Status</th>
