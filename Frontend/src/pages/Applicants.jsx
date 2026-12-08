@@ -18,6 +18,7 @@ const APPLICANT_STATUSES = [
 function Applicants({ currentUser, onViewApplicant }) {
   const isSuperAdmin = currentUser?.global_role === "super_admin";
 
+  const [selectedCompany, setSelectedCompany] = useState("");
   const [applicants, setApplicants] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -58,26 +59,45 @@ function Applicants({ currentUser, onViewApplicant }) {
   }, [currentUser]);
 
   // Set a valid default company when the user information loads.
+const assignedCompanies = useMemo(() => {
+  return (currentUser?.company_assignments || [])
+    .filter((assignment) => {
+      const role = String(assignment.role || "").toLowerCase();
+
+      return (
+        assignment.is_active !== false &&
+        ["admin", "hr"].includes(role)
+      );
+    })
+    .map((assignment) => ({
+      id: assignment.company_id,
+      name:
+        assignment.company_name ||
+        assignment.company?.name ||
+        `Company ${assignment.company_id}`,
+    }));
+}, [currentUser]);
+
   useEffect(() => {
     if (isSuperAdmin) {
       setSelectedCompany("all");
       return;
     }
 
-    if (assignedCompanies.length === 0) {
-      setSelectedCompany("");
-      return;
-    }
-
-    setSelectedCompany((previous) => {
+    setSelectedCompany((current) => {
       const stillAssigned = assignedCompanies.some(
-        (company) => company.id === previous
+        (company) => String(company.id) === current
       );
 
-      return stillAssigned ? previous : assignedCompanies[0].id;
+      if (stillAssigned) return current;
+
+      return assignedCompanies.length
+        ? String(assignedCompanies[0].id)
+        : "";
     });
   }, [isSuperAdmin, assignedCompanies]);
 
+  
   // Fetch applicants for the selected company.
   const fetchApplicants = useCallback(async () => {
     if (!isSuperAdmin && !selectedCompany) {
@@ -426,17 +446,28 @@ function Applicants({ currentUser, onViewApplicant }) {
               disabled={loading}
               aria-label="Filter applicants by company"
             >
-              {isSuperAdmin && (
-                <option value="all">All Companies</option>
-              )}
+              {(isSuperAdmin || assignedCompanies.length > 0) && (
+                <select
+                  value={selectedCompany}
+                  onChange={handleCompanyChange}
+                  disabled={!isSuperAdmin && assignedCompanies.length === 1}
+                >
+                  {isSuperAdmin && (
+                    <option value="all">All Companies</option>
+                  )}
 
-              {companies.map((company) => (
-                <option key={company.id} value={company.id}>
-                  {company.name}
-                </option>
-              ))}
-            </select>
-          )}
+                  {(isSuperAdmin ? companies : assignedCompanies).map(
+                    (company) => (
+                      <option
+                        key={company.id}
+                        value={String(company.id)}
+                      >
+                        {company.name}
+                      </option>
+                    )
+                  )}
+                </select>
+              )}
 
           <select
             value={selectedJob}
