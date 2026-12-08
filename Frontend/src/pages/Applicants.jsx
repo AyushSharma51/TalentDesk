@@ -1,5 +1,5 @@
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   getApplicants,
   updateApplicantStatus,
@@ -22,37 +22,64 @@ function Applicants({ currentUser, onViewApplicant }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  // Status update state
   const [updatingApplicantId, setUpdatingApplicantId] = useState(null);
   const [statusUpdateError, setStatusUpdateError] = useState("");
   const [statusUpdateMessage, setStatusUpdateMessage] = useState("");
 
-  // Search and filters
   const [searchTerm, setSearchTerm] = useState("");
-
-  const [selectedCompany, setSelectedCompany] = useState(() => {
-    if (currentUser?.global_role === "super_admin") return "all";
-
-    const firstCompany = (currentUser?.company_assignments || []).find(
-      (assignment) =>
-        assignment.is_active !== false &&
-        ["admin", "hr"].includes(assignment.role)
-    );
-
-    return firstCompany ? String(firstCompany.company_id) : "";
-  });
-
+  const [selectedCompany, setSelectedCompany] = useState(
+    isSuperAdmin ? "all" : ""
+  );
   const [selectedJob, setSelectedJob] = useState("all");
   const [selectedStatus, setSelectedStatus] = useState("all");
 
-  // Sorting
   const [sortBy, setSortBy] = useState("newest");
 
-  // Pagination
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
 
-  async function fetchApplicants() {
+  // Get all active company assignments for this user.
+  const assignedCompanies = useMemo(() => {
+    return (currentUser?.company_assignments || [])
+      .filter(
+        (assignment) =>
+          assignment.is_active !== false &&
+          ["admin", "hr"].includes(
+            String(assignment.role || "").toLowerCase()
+          )
+      )
+      .map((assignment) => ({
+        id: String(assignment.company_id),
+        name:
+          assignment.company_name ||
+          assignment.company?.name ||
+          `Company ${assignment.company_id}`,
+      }));
+  }, [currentUser]);
+
+  // Set a valid default company when the user information loads.
+  useEffect(() => {
+    if (isSuperAdmin) {
+      setSelectedCompany("all");
+      return;
+    }
+
+    if (assignedCompanies.length === 0) {
+      setSelectedCompany("");
+      return;
+    }
+
+    setSelectedCompany((previous) => {
+      const stillAssigned = assignedCompanies.some(
+        (company) => company.id === previous
+      );
+
+      return stillAssigned ? previous : assignedCompanies[0].id;
+    });
+  }, [isSuperAdmin, assignedCompanies]);
+
+  // Fetch applicants for the selected company.
+  const fetchApplicants = useCallback(async () => {
     if (!isSuperAdmin && !selectedCompany) {
       setApplicants([]);
       setLoading(false);
@@ -64,22 +91,26 @@ function Applicants({ currentUser, onViewApplicant }) {
       setError("");
 
       const data = await getApplicants({
-        companyId: isSuperAdmin ? null : Number(selectedCompany),
+        companyId:
+          selectedCompany === "all"
+            ? null
+            : Number(selectedCompany),
       });
 
       setApplicants(Array.isArray(data) ? data : []);
     } catch (err) {
+      setApplicants([]);
       setError(err.message || "Failed to fetch applicants.");
     } finally {
       setLoading(false);
     }
-  }
+  }, [selectedCompany, isSuperAdmin]);
 
   useEffect(() => {
     fetchApplicants();
-  }, [selectedCompany, isSuperAdmin]);
+  }, [fetchApplicants]);
 
-  // Update an applicant's status directly from the table.
+  // Update applicant status.
   async function handleStatusChange(applicantId, newStatus) {
     const previousApplicant = applicants.find(
       (applicant) => applicant.id === applicantId
@@ -120,22 +151,28 @@ function Applicants({ currentUser, onViewApplicant }) {
     }
   }
 
-  // Get unique companies from loaded applicants.
+  // Build company options.
   const companies = useMemo(() => {
+    if (!isSuperAdmin) {
+      return assignedCompanies;
+    }
+
     const uniqueCompanies = new Map();
 
     applicants.forEach((applicant) => {
-      uniqueCompanies.set(
-        applicant.company_id,
-        applicant.company_name
-      );
+      if (applicant.company_id != null) {
+        uniqueCompanies.set(
+          String(applicant.company_id),
+          applicant.company_name || `Company ${applicant.company_id}`
+        );
+      }
     });
 
     return Array.from(uniqueCompanies, ([id, name]) => ({
       id,
       name,
-    })).sort((a, b) => (a.name || "").localeCompare(b.name || ""));
-  }, [applicants]);
+    })).sort((a, b) => a.name.localeCompare(b.name));
+  }, [applicants, isSuperAdmin, assignedCompanies]);
 
   // Get positions belonging to the selected company.
   const jobs = useMemo(() => {
@@ -154,7 +191,9 @@ function Applicants({ currentUser, onViewApplicant }) {
     return Array.from(uniqueJobs, ([id, title]) => ({
       id,
       title,
-    })).sort((a, b) => (a.title || "").localeCompare(b.title || ""));
+    })).sort((a, b) =>
+      (a.title || "").localeCompare(b.title || "")
+    );
   }, [applicants, selectedCompany]);
 
   // Apply search and filters.
@@ -201,7 +240,7 @@ function Applicants({ currentUser, onViewApplicant }) {
     searchTerm,
   ]);
 
-  // Sort filtered applicants.
+  // Sort applicants.
   const sortedApplicants = useMemo(() => {
     const sorted = [...filteredApplicants];
 
@@ -236,7 +275,7 @@ function Applicants({ currentUser, onViewApplicant }) {
     }
   }, [filteredApplicants, sortBy]);
 
-  // Statistics are based on the filtered results.
+  // Statistics.
   const statistics = {
     total: filteredApplicants.length,
     applied: filteredApplicants.filter(
@@ -250,7 +289,7 @@ function Applicants({ currentUser, onViewApplicant }) {
     ).length,
   };
 
-  // Pagination calculations.
+  // Pagination.
   const totalPages = Math.max(
     1,
     Math.ceil(sortedApplicants.length / pageSize)
@@ -264,7 +303,6 @@ function Applicants({ currentUser, onViewApplicant }) {
     endIndex
   );
 
-  // Reset to first page when search, filters or sorting change.
   useEffect(() => {
     setCurrentPage(1);
   }, [
@@ -282,10 +320,6 @@ function Applicants({ currentUser, onViewApplicant }) {
     setSelectedStatus("all");
     setStatusUpdateError("");
     setStatusUpdateMessage("");
-
-    if (isSuperAdmin) {
-      setSelectedCompany("all");
-    }
   }
 
   function handleCompanyChange(event) {
@@ -310,7 +344,6 @@ function Applicants({ currentUser, onViewApplicant }) {
 
   return (
     <div className="applicants-page">
-      {/* Page Header */}
       <div className="applicants-header">
         <div>
           <h1>Applicants</h1>
@@ -343,7 +376,6 @@ function Applicants({ currentUser, onViewApplicant }) {
         </p>
       )}
 
-      {/* Statistics */}
       <div className="applicants-stats">
         <div className="applicant-stat-card">
           <span>Total Applicants</span>
@@ -366,7 +398,6 @@ function Applicants({ currentUser, onViewApplicant }) {
         </div>
       </div>
 
-      {/* Applicants Table */}
       <div className="applicants-table-container">
         <div className="applicants-table-header">
           <div>
@@ -377,7 +408,6 @@ function Applicants({ currentUser, onViewApplicant }) {
           </div>
         </div>
 
-        {/* Search and Filters */}
         <div className="applicants-filters">
           <input
             type="search"
@@ -389,18 +419,19 @@ function Applicants({ currentUser, onViewApplicant }) {
             className="applicant-search-input"
           />
 
-          {isSuperAdmin && (
+          {(isSuperAdmin || assignedCompanies.length > 1) && (
             <select
               value={selectedCompany}
               onChange={handleCompanyChange}
+              disabled={loading}
+              aria-label="Filter applicants by company"
             >
-              <option value="all">All Companies</option>
+              {isSuperAdmin && (
+                <option value="all">All Companies</option>
+              )}
 
               {companies.map((company) => (
-                <option
-                  key={company.id}
-                  value={String(company.id)}
-                >
+                <option key={company.id} value={company.id}>
                   {company.name}
                 </option>
               ))}
@@ -460,7 +491,6 @@ function Applicants({ currentUser, onViewApplicant }) {
           </button>
         </div>
 
-        {/* Table Content */}
         {loading ? (
           <p className="applicants-message">
             Loading applicants...
@@ -526,7 +556,6 @@ function Applicants({ currentUser, onViewApplicant }) {
                           : "N/A"}
                       </td>
 
-                      {/* Editable Status */}
                       <td
                         onClick={(event) =>
                           event.stopPropagation()
@@ -550,10 +579,7 @@ function Applicants({ currentUser, onViewApplicant }) {
                           }
                         >
                           {APPLICANT_STATUSES.map((status) => (
-                            <option
-                              key={status}
-                              value={status}
-                            >
+                            <option key={status} value={status}>
                               {status.charAt(0).toUpperCase() +
                                 status.slice(1)}
                             </option>
@@ -572,7 +598,6 @@ function Applicants({ currentUser, onViewApplicant }) {
               </table>
             </div>
 
-            {/* Pagination Controls */}
             <div className="applicants-pagination">
               <div className="pagination-page-size">
                 <label htmlFor="applicantPageSize">
