@@ -22,11 +22,20 @@ class EnquiryCreate(BaseModel):
     message: str = Field(min_length=10)
 
 
+class EnquiryCompanyResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    slug: str
+
+
 class EnquiryResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
     company_id: int
+    company: EnquiryCompanyResponse
     name: str
     email: EmailStr
     organisation: str | None
