@@ -247,7 +247,7 @@ function Enquiries({ currentUser, selectedCompany }) {
         <div>
           <h1>Website Enquiries</h1>
           <p>
-            View and manage enquiries submitted through the NBMC website.
+            View and manage enquiries submitted through the selected company website.
           </p>
         </div>
 
@@ -394,6 +394,8 @@ function Enquiries({ currentUser, selectedCompany }) {
 
                       <td>{enquiry.organisation || "—"}</td>
 
+                      <td>{enquiry.company?.name || "Unknown"}</td>
+
                       <td>
                         <span className="enquiry-category">
                           {enquiry.category}
@@ -525,6 +527,11 @@ function Enquiries({ currentUser, selectedCompany }) {
                 <strong>
                   {selectedEnquiry.organisation || "Not provided"}
                 </strong>
+              </div>
+
+              <div>
+                <span>Source Company</span>
+                <strong>{selectedEnquiry.company?.name || "Unknown"}</strong>
               </div>
 
               <div>
