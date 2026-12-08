@@ -31,18 +31,17 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=[
         "http://localhost:5173",
-        "https://talent-desk-nine.vercel.app",
+        "http://localhost:3000",
         "http://localhost:5500",
         "http://127.0.0.1:5500",
-        " http://localhost:3000",
+        "https://talent-desk-nine.vercel.app",
         "https://nbmcwebtest1.vercel.app",
-        "https://sofsure-project.vercel.app/"
+        "https://sofsure-project.vercel.app",
     ],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
 app.include_router(users_router)
 app.include_router(
     companies_router,
