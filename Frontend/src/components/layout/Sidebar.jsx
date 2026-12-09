@@ -9,9 +9,9 @@ import {
   MessageSquareText,
 } from "lucide-react";
 
-import logo from "../../assets/logo.JPG";
+import nbmcLogo from "../../assets/nbmc.png";
+import sofsureLogo from "../../assets/sofsure.png";
 
-// Sidebar navigation items and their icons.
 const navigationItems = [
   { label: "Dashboard", icon: LayoutDashboard },
   { label: "Companies", icon: Building2 },
@@ -22,7 +22,6 @@ const navigationItems = [
   { label: "Users", icon: Users },
 ];
 
-// Available application pages.
 const availablePages = [
   "Dashboard",
   "Companies",
@@ -39,8 +38,37 @@ function Sidebar({
   setActivePage,
   isMobileOpen = false,
   onClose,
+  currentUser,
+  selectedCompany,
 }) {
-  // Handle navigation and close the mobile drawer.
+  const companyAssignments = currentUser?.company_assignments || [];
+
+  const selectedAssignment = companyAssignments.find(
+    (assignment) =>
+      String(assignment.company_id) === String(selectedCompany)
+  );
+
+  const companyName = selectedAssignment?.company_name || "";
+
+  const companyLogo = (() => {
+    const company = companyName.toLowerCase();
+
+    if (company.includes("nbmc")) return nbmcLogo;
+    if (company.includes("sofsure")) return sofsureLogo;
+
+    // For users assigned to only one company, use that company's logo.
+    if (companyAssignments.length === 1) {
+      const name = (
+        companyAssignments[0].company_name || ""
+      ).toLowerCase();
+
+      if (name.includes("nbmc")) return nbmcLogo;
+      if (name.includes("sofsure")) return sofsureLogo;
+    }
+
+    return null;
+  })();
+
   function handleNavigation(page) {
     if (!availablePages.includes(page)) return;
 
@@ -53,7 +81,6 @@ function Sidebar({
 
   return (
     <>
-      {/* Mobile backdrop */}
       {isMobileOpen && (
         <button
           type="button"
@@ -64,29 +91,26 @@ function Sidebar({
         />
       )}
 
-      {/* Sidebar */}
       <aside
         className={`sidebar ${isMobileOpen ? "mobile-open" : ""}`}
         aria-label="Main sidebar navigation"
       >
-        {/* Brand logo and application name */}
+        {/* Selected company logo */}
         <div className="brand">
-          <img
-            src={logo}
-            alt="TalentDesk logo"
-            className="brand-mark"
-          />
-          <span>TalentDesk</span>
+          {companyLogo && (
+            <img
+              src={companyLogo}
+              alt={`${companyName} logo`}
+              className="brand-mark"
+            />
+          )}
         </div>
 
-        {/* Main workspace navigation */}
         <p className="nav-heading">WORKSPACE</p>
 
         <nav className="navigation" aria-label="Main navigation">
           {navigationItems.map((item) => {
             const isActive = activePage === item.label;
-            const isAvailable = availablePages.includes(item.label);
-
             const Icon = item.icon;
 
             return (
@@ -94,7 +118,6 @@ function Sidebar({
                 type="button"
                 className={`nav-item ${isActive ? "active" : ""}`}
                 key={item.label}
-                disabled={!isAvailable}
                 onClick={() => handleNavigation(item.label)}
                 aria-current={isActive ? "page" : undefined}
                 title={item.label}
@@ -109,9 +132,7 @@ function Sidebar({
           })}
         </nav>
 
-        {/* Bottom section */}
         <div className="sidebar-bottom">
-          {/* Settings */}
           <button
             type="button"
             className={`nav-item settings-item ${
@@ -130,12 +151,13 @@ function Sidebar({
             <span className="nav-label">Settings</span>
           </button>
 
-          {/* Current workspace information */}
           <div className="workspace-note">
-            <div className="workspace-avatar">T</div>
+            <div className="workspace-avatar">
+              {(companyName || "C").charAt(0)}
+            </div>
 
             <div className="workspace-info">
-              <strong>TalentDesk</strong>
+              <strong>{companyName || "Workspace"}</strong>
               <small>HR Workspace</small>
             </div>
           </div>

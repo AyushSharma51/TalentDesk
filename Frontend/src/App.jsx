@@ -192,6 +192,8 @@ function App() {
         setActivePage={handlePageChange}
         isMobileOpen={isMobileSidebarOpen}
         onClose={() => setIsMobileSidebarOpen(false)}
+        currentUser={currentUser}
+        selectedCompany={selectedCompany}
       />
 
       <div className="main-area">
