@@ -18,7 +18,6 @@ const APPLICANT_STATUSES = [
 function Applicants({ currentUser, onViewApplicant }) {
   const isSuperAdmin = currentUser?.global_role === "super_admin";
 
-  const [selectedCompany, setSelectedCompany] = useState("");
   const [applicants, setApplicants] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -39,16 +38,17 @@ function Applicants({ currentUser, onViewApplicant }) {
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
 
-  // Get all active company assignments for this user.
+  // Get active company assignments for this user.
   const assignedCompanies = useMemo(() => {
     return (currentUser?.company_assignments || [])
-      .filter(
-        (assignment) =>
+      .filter((assignment) => {
+        const role = String(assignment.role || "").toLowerCase();
+
+        return (
           assignment.is_active !== false &&
-          ["admin", "hr"].includes(
-            String(assignment.role || "").toLowerCase()
-          )
-      )
+          ["admin", "hr"].includes(role)
+        );
+      })
       .map((assignment) => ({
         id: String(assignment.company_id),
         name:
@@ -57,26 +57,6 @@ function Applicants({ currentUser, onViewApplicant }) {
           `Company ${assignment.company_id}`,
       }));
   }, [currentUser]);
-
-  // Set a valid default company when the user information loads.
-const assignedCompanies = useMemo(() => {
-  return (currentUser?.company_assignments || [])
-    .filter((assignment) => {
-      const role = String(assignment.role || "").toLowerCase();
-
-      return (
-        assignment.is_active !== false &&
-        ["admin", "hr"].includes(role)
-      );
-    })
-    .map((assignment) => ({
-      id: assignment.company_id,
-      name:
-        assignment.company_name ||
-        assignment.company?.name ||
-        `Company ${assignment.company_id}`,
-    }));
-}, [currentUser]);
 
   useEffect(() => {
     if (isSuperAdmin) {
@@ -439,35 +419,29 @@ const assignedCompanies = useMemo(() => {
             className="applicant-search-input"
           />
 
-          {(isSuperAdmin || assignedCompanies.length > 1) && (
+          {(isSuperAdmin || assignedCompanies.length > 0) && (
             <select
               value={selectedCompany}
               onChange={handleCompanyChange}
-              disabled={loading}
+              disabled={!isSuperAdmin && assignedCompanies.length === 1}
               aria-label="Filter applicants by company"
             >
-              {(isSuperAdmin || assignedCompanies.length > 0) && (
-                <select
-                  value={selectedCompany}
-                  onChange={handleCompanyChange}
-                  disabled={!isSuperAdmin && assignedCompanies.length === 1}
-                >
-                  {isSuperAdmin && (
-                    <option value="all">All Companies</option>
-                  )}
-
-                  {(isSuperAdmin ? companies : assignedCompanies).map(
-                    (company) => (
-                      <option
-                        key={company.id}
-                        value={String(company.id)}
-                      >
-                        {company.name}
-                      </option>
-                    )
-                  )}
-                </select>
+              {isSuperAdmin && (
+                <option value="all">All Companies</option>
               )}
+
+              {(isSuperAdmin ? companies : assignedCompanies).map(
+                (company) => (
+                  <option
+                    key={company.id}
+                    value={String(company.id)}
+                  >
+                    {company.name}
+                  </option>
+                )
+              )}
+            </select>
+          )}
 
           <select
             value={selectedJob}
