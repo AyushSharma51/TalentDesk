@@ -9,8 +9,8 @@ import {
   MessageSquareText,
 } from "lucide-react";
 
-import nbmcLogo from "../../assets/nbmc.png";
-import sofsureLogo from "../../assets/sofsure.png";
+import nbmcLogo from "../../assets/nbmc.PNG";
+import sofsureLogo from "../../assets/sofsure.PNG";
 
 const navigationItems = [
   { label: "Dashboard", icon: LayoutDashboard },
