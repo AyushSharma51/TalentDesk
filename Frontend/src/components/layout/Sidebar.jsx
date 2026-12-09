@@ -12,6 +12,9 @@ import {
 import nbmcLogo from "../../assets/nbmc.PNG";
 import sofsureLogo from "../../assets/sofsure.PNG";
 
+import nbmcDarkLogo from "../../assets/nbmc-dark.png";
+import sofsureDarkLogo from "../../assets/sofsure-dark.png";
+
 const navigationItems = [
   { label: "Dashboard", icon: LayoutDashboard },
   { label: "Companies", icon: Building2 },
@@ -40,6 +43,7 @@ function Sidebar({
   onClose,
   currentUser,
   selectedCompany,
+  theme,
 }) {
   const companyAssignments = currentUser?.company_assignments || [];
 
@@ -59,12 +63,17 @@ function Sidebar({
       : "");
 
   const company = companyName.toLowerCase();
+  const isDarkMode = theme === "dark";
 
-  // Select the appropriate company logo.
+  // Select the appropriate logo for the company and theme.
   const companyLogo = company.includes("nbmc")
-    ? nbmcLogo
+    ? isDarkMode
+      ? nbmcDarkLogo
+      : nbmcLogo
     : company.includes("sofsure")
-      ? sofsureLogo
+      ? isDarkMode
+        ? sofsureDarkLogo
+        : sofsureLogo
       : null;
 
   // Apply different sizing to each logo.

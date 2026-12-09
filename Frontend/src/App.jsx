@@ -186,7 +186,6 @@ function App() {
 
   return (
     <div className="app-layout">
-      {/* Sidebar navigation */}
       <Sidebar
         activePage={activePage}
         setActivePage={handlePageChange}
@@ -194,6 +193,7 @@ function App() {
         onClose={() => setIsMobileSidebarOpen(false)}
         currentUser={currentUser}
         selectedCompany={selectedCompany}
+        theme={theme}
       />
 
       <div className="main-area">
