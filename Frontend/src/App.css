@@ -5325,3 +5325,11 @@ html[data-theme="light"] .about-card {
   border-radius: 0;
   transform: none;
 }
+
+.sidebar .brand-mark-nbmc {
+  width: 260px;
+  height: 100px;
+  object-fit: contain;
+  transform: scale(1.35);
+  transform-origin: center;
+}
