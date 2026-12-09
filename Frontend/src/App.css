@@ -5321,8 +5321,3 @@ html[data-theme="light"] .about-card {
   transform: scale(1);
 }
 
-.sidebar .brand-mark {
-  background: magenta !important;
-  border-radius: 0 !important;
-  box-shadow: none !important;
-}
