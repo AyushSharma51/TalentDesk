@@ -5277,19 +5277,52 @@ html[data-theme="light"] .about-card {
   }
 }
 
-/* Sidebar update for logo */
-.brand {
-  height: 74px;
+
+/* Company logo container */
+.sidebar .brand {
+  width: 100%;
+  height: 120px;
+  flex-shrink: 0;
+
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 12px 20px;
+
+  padding: 10px 15px;
+  margin-bottom: 42px;
+
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
 }
 
-.brand-mark {
+/* Company logo image */
+.sidebar .brand-mark {
   display: block;
-  width: 100%;
-  max-width: 180px;
-  height: 48px;
+  width: 190px;
+  height: 90px;
+
   object-fit: contain;
+
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+/* NBMC logo: zoom in without cropping the source image */
+.sidebar .brand-mark-nbmc {
+  transform: scale(1.8);
+}
+
+/* Sofsure logo: normal size */
+.sidebar .brand-mark-sofsure {
+  transform: scale(1);
+}
+
+.sidebar .brand-mark {
+  background: magenta !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
 }

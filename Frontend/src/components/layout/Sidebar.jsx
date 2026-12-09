@@ -48,26 +48,29 @@ function Sidebar({
       String(assignment.company_id) === String(selectedCompany)
   );
 
-  const companyName = selectedAssignment?.company_name || "";
+  // Get the selected company name.
+  const companyName =
+    selectedAssignment?.company_name ||
+    selectedAssignment?.company?.name ||
+    (companyAssignments.length === 1
+      ? companyAssignments[0]?.company_name ||
+        companyAssignments[0]?.company?.name ||
+        ""
+      : "");
 
-  const companyLogo = (() => {
-    const company = companyName.toLowerCase();
+  const company = companyName.toLowerCase();
 
-    if (company.includes("nbmc")) return nbmcLogo;
-    if (company.includes("sofsure")) return sofsureLogo;
+  // Select the appropriate company logo.
+  const companyLogo = company.includes("nbmc")
+    ? nbmcLogo
+    : company.includes("sofsure")
+      ? sofsureLogo
+      : null;
 
-    // For users assigned to only one company, use that company's logo.
-    if (companyAssignments.length === 1) {
-      const name = (
-        companyAssignments[0].company_name || ""
-      ).toLowerCase();
-
-      if (name.includes("nbmc")) return nbmcLogo;
-      if (name.includes("sofsure")) return sofsureLogo;
-    }
-
-    return null;
-  })();
+  // Apply different sizing to each logo.
+  const logoClass = company.includes("nbmc")
+    ? "brand-mark brand-mark-nbmc"
+    : "brand-mark brand-mark-sofsure";
 
   function handleNavigation(page) {
     if (!availablePages.includes(page)) return;
@@ -81,6 +84,7 @@ function Sidebar({
 
   return (
     <>
+      {/* Mobile backdrop */}
       {isMobileOpen && (
         <button
           type="button"
@@ -91,6 +95,7 @@ function Sidebar({
         />
       )}
 
+      {/* Sidebar */}
       <aside
         className={`sidebar ${isMobileOpen ? "mobile-open" : ""}`}
         aria-label="Main sidebar navigation"
@@ -101,13 +106,14 @@ function Sidebar({
             <img
               src={companyLogo}
               alt={`${companyName} logo`}
-              className="brand-mark"
+              className={logoClass}
             />
           )}
         </div>
 
         <p className="nav-heading">WORKSPACE</p>
 
+        {/* Navigation */}
         <nav className="navigation" aria-label="Main navigation">
           {navigationItems.map((item) => {
             const isActive = activePage === item.label;
@@ -132,6 +138,7 @@ function Sidebar({
           })}
         </nav>
 
+        {/* Bottom section */}
         <div className="sidebar-bottom">
           <button
             type="button"
@@ -151,6 +158,7 @@ function Sidebar({
             <span className="nav-label">Settings</span>
           </button>
 
+          {/* Workspace information */}
           <div className="workspace-note">
             <div className="workspace-avatar">
               {(companyName || "C").charAt(0)}
