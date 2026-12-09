@@ -5297,27 +5297,33 @@ html[data-theme="light"] .about-card {
   box-shadow: none !important;
 }
 
-/* Company logo image */
-.sidebar .brand-mark {
-  display: block;
-  width: 190px;
+/* Sidebar company branding */
+.sidebar .brand {
+  display: flex;
+  justify-content: center;
+  align-items: center;
   height: 90px;
+  min-height: 90px;
+  padding: 8px;
+  margin-bottom: 18px;
+}
 
+.sidebar .brand-mark {
   object-fit: contain;
-
   background: transparent !important;
-  border: none !important;
-  border-radius: 0 !important;
-  box-shadow: none !important;
+  border-radius: 0;
+  transform: none;
 }
 
-/* NBMC logo: zoom in without cropping the source image */
+/* NBMC logo */
 .sidebar .brand-mark-nbmc {
-  transform: scale(1.8);
+  width: 170px;
+  height: 85px;
 }
 
-/* Sofsure logo: normal size */
+/* Sofsure logo */
 .sidebar .brand-mark-sofsure {
-  transform: scale(1);
+  width: 155px;
+  height: 75px;
 }
 
