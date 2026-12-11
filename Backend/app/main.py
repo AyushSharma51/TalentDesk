@@ -37,6 +37,7 @@ app.add_middleware(
         "https://talent-desk-nine.vercel.app",
         "https://nbmcwebtest1.vercel.app",
         "https://sofsure-project.vercel.app",
+        "https://sofsure-website.vercel.app",
     ],
     allow_credentials=True,
     allow_methods=["*"],
