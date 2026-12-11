@@ -248,7 +248,7 @@ function App() {
 
         {/* Interviews */}
         {activePage === "Interviews" && (
-          <Interviews currentUser={currentUser} />
+          <Interviews currentUser={currentUser} selectedCompany={selectedCompany} />
         )}
 
         {/* Enquiries */}

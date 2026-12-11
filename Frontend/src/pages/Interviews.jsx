@@ -34,20 +34,27 @@ const EMPTY_EVALUATION = {
   recommendation: "",
 };
 
-function Interviews({ currentUser }) {
+function Interviews({ currentUser, selectedCompany }) {
   const isSuperAdmin = currentUser?.global_role === "super_admin";
 
   const companyAssignment = useMemo(() => {
-    return (currentUser?.company_assignments || []).find(
+    const assignments = (currentUser?.company_assignments || []).filter(
       (assignment) =>
         assignment.is_active !== false &&
         ["admin", "hr"].includes(assignment.role)
     );
-  }, [currentUser]);
 
-  const companyId = isSuperAdmin
-    ? null
-    : companyAssignment?.company_id ?? null;
+    return assignments.find(
+      (assignment) =>
+        String(assignment.company_id) === String(selectedCompany)
+    ) || assignments[0];
+  }, [currentUser, selectedCompany]);
+
+  const companyId = selectedCompany
+    ? selectedCompany
+    : isSuperAdmin
+      ? null
+      : companyAssignment?.company_id ?? null;
 
   const [interviews, setInterviews] = useState([]);
   const [applicants, setApplicants] = useState([]);
