@@ -38,6 +38,8 @@ app.add_middleware(
         "https://nbmcwebtest1.vercel.app",
         "https://sofsure-project.vercel.app",
         "https://sofsure-website.vercel.app",
+        "https://www.sofsure.com",
+        "https://sofsure.com",
     ],
     allow_credentials=True,
     allow_methods=["*"],
